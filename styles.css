@@ -1,0 +1,90 @@
+package com.hotelreservation.service;
+
+import com.hotelreservation.dto.PaymentRequest;
+import com.hotelreservation.dto.PaymentResponse;
+import com.hotelreservation.entity.Booking;
+import com.hotelreservation.entity.BookingStatus;
+import com.hotelreservation.entity.Payment;
+import com.hotelreservation.entity.PaymentStatus;
+import com.hotelreservation.exception.BadRequestException;
+import com.hotelreservation.exception.ResourceNotFoundException;
+import com.hotelreservation.repository.BookingRepository;
+import com.hotelreservation.repository.PaymentRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+/**
+ * Simulated payment gateway. No real card/bank data is transmitted or stored -
+ * this exists to demonstrate the booking -> payment -> confirmation flow end to end.
+ * Swap out processPayment() with a real provider's SDK (Stripe, Razorpay, etc.)
+ * for production use.
+ */
+@Service
+@RequiredArgsConstructor
+public class PaymentService {
+
+    private final PaymentRepository paymentRepository;
+    private final BookingRepository bookingRepository;
+
+    @Transactional
+    public PaymentResponse processPayment(String userEmail, PaymentRequest request) {
+        Booking booking = bookingRepository.findById(request.getBookingId())
+                .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + request.getBookingId()));
+
+        if (!booking.getUser().getEmail().equalsIgnoreCase(userEmail)) {
+            throw new BadRequestException("You are not authorized to pay for this booking");
+        }
+
+        if (booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new BadRequestException("Cannot pay for a cancelled booking");
+        }
+
+        if (paymentRepository.findByBookingId(booking.getId())
+                .filter(p -> p.getStatus() == PaymentStatus.SUCCESS).isPresent()) {
+            throw new BadRequestException("This booking has already been paid for");
+        }
+
+        // Simulated gateway call - always succeeds for demo purposes.
+        // Replace this block with a real provider integration in production.
+        String transactionId = "TXN-" + UUID.randomUUID().toString().substring(0, 12).toUpperCase();
+
+        Payment payment = Payment.builder()
+                .booking(booking)
+                .amount(booking.getTotalPrice())
+                .method(request.getMethod())
+                .transactionId(transactionId)
+                .status(PaymentStatus.SUCCESS)
+                .build();
+
+        paymentRepository.save(payment);
+
+        booking.setStatus(BookingStatus.CONFIRMED);
+        bookingRepository.save(booking);
+
+        return PaymentResponse.builder()
+                .id(payment.getId())
+                .bookingId(booking.getId())
+                .amount(payment.getAmount())
+                .method(payment.getMethod())
+                .transactionId(payment.getTransactionId())
+                .status(payment.getStatus().name())
+                .build();
+    }
+
+    public PaymentResponse getPaymentForBooking(Long bookingId) {
+        Payment payment = paymentRepository.findByBookingId(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("No payment found for booking id: " + bookingId));
+
+        return PaymentResponse.builder()
+                .id(payment.getId())
+                .bookingId(bookingId)
+                .amount(payment.getAmount())
+                .method(payment.getMethod())
+                .transactionId(payment.getTransactionId())
+                .status(payment.getStatus().name())
+                .build();
+    }
+}

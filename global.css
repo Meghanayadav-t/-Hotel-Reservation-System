@@ -1,0 +1,102 @@
+import { Link } from 'react-router-dom';
+
+export default function RoomCard({ room }) {
+  const amenities = (room.amenities || '').split(',').map((a) => a.trim()).filter(Boolean);
+
+  return (
+    <Link to={`/rooms/${room.id}`} style={styles.card} className="card">
+      <div style={styles.imageWrap}>
+        <img src={room.imageUrl} alt={room.type} style={styles.image} loading="lazy" />
+        <div style={styles.stripe} />
+        <span style={styles.roomNumber}>#{room.roomNumber}</span>
+      </div>
+
+      <div style={styles.body}>
+        <div style={styles.headRow}>
+          <h3 style={styles.type}>{room.type}</h3>
+          <div style={styles.price}>
+            <span style={styles.priceAmount}>${Number(room.pricePerNight).toFixed(0)}</span>
+            <span style={styles.priceUnit}>/ night</span>
+          </div>
+        </div>
+
+        <p style={styles.desc}>{room.description}</p>
+
+        <div style={styles.tags}>
+          {amenities.slice(0, 3).map((a) => (
+            <span key={a} style={styles.tag}>{a}</span>
+          ))}
+        </div>
+
+        <div style={styles.footer}>
+          <span style={styles.capacity}>Sleeps {room.capacity}</span>
+          <span style={styles.viewLink}>View room →</span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+const styles = {
+  card: {
+    display: 'block',
+    overflow: 'hidden',
+    transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+  },
+  imageWrap: { position: 'relative', height: 190 },
+  image: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
+  stripe: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 6,
+    background: 'linear-gradient(90deg, var(--ink) 0%, var(--brass) 50%, var(--ink) 100%)',
+  },
+  roomNumber: {
+    position: 'absolute',
+    bottom: 10,
+    right: 12,
+    background: 'rgba(15,42,38,0.85)',
+    color: 'var(--marble)',
+    fontFamily: 'var(--font-mono)',
+    fontSize: 12,
+    padding: '4px 10px',
+    borderRadius: 4,
+    letterSpacing: '0.05em',
+  },
+  body: { padding: 20 },
+  headRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+  type: { fontSize: 19, margin: 0 },
+  price: { textAlign: 'right', whiteSpace: 'nowrap' },
+  priceAmount: { fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 600, color: 'var(--ink)' },
+  priceUnit: { fontSize: 11, color: 'var(--charcoal-soft)', display: 'block' },
+  desc: {
+    fontSize: 13.5,
+    color: 'var(--charcoal-soft)',
+    lineHeight: 1.5,
+    margin: '10px 0 14px',
+    display: '-webkit-box',
+    WebkitLineClamp: 2,
+    WebkitBoxOrient: 'vertical',
+    overflow: 'hidden',
+  },
+  tags: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 },
+  tag: {
+    fontSize: 11,
+    fontFamily: 'var(--font-mono)',
+    color: 'var(--charcoal-soft)',
+    border: '1px solid var(--marble-dim)',
+    borderRadius: 4,
+    padding: '3px 8px',
+  },
+  footer: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTop: '1px dashed var(--marble-dim)',
+    paddingTop: 12,
+  },
+  capacity: { fontSize: 12, color: 'var(--charcoal-soft)' },
+  viewLink: { fontSize: 12, fontWeight: 600, color: 'var(--brass)' },
+};
